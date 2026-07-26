@@ -1,6 +1,6 @@
 """Tests for v0.2.0 server tools: batch, structured, diff, PII, cache, streaming."""
 
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 from fittok.server import (
     optimize_context_batch,
@@ -27,12 +27,7 @@ def _make_project(tmp_path):
 
 
 class TestMultiQueryBatch:
-    @patch("fittok.llmlingua_wrapper._get_compressor")
-    def test_batch_multiple_queries(self, mock_get, tmp_path):
-        mock_compressor = MagicMock()
-        mock_compressor.compress_prompt.return_value = {"compressed_prompt": "short"}
-        mock_get.return_value = mock_compressor
-
+    def test_batch_multiple_queries(self, tmp_path):
         project = _make_project(tmp_path)
         result = optimize_context_batch(
             codebase_path=project,
@@ -54,12 +49,7 @@ class TestMultiQueryBatch:
 
 
 class TestStructuredOutput:
-    @patch("fittok.llmlingua_wrapper._get_compressor")
-    def test_json_format(self, mock_get, tmp_path):
-        mock_compressor = MagicMock()
-        mock_compressor.compress_prompt.return_value = {"compressed_prompt": "auth info"}
-        mock_get.return_value = mock_compressor
-
+    def test_json_format(self, tmp_path):
         project = _make_project(tmp_path)
         result = optimize_context_structured(
             codebase_path=project,
@@ -71,12 +61,7 @@ class TestStructuredOutput:
         assert "supporting_nodes" in result
         assert "graph_stats" in result
 
-    @patch("fittok.llmlingua_wrapper._get_compressor")
-    def test_markdown_format(self, mock_get, tmp_path):
-        mock_compressor = MagicMock()
-        mock_compressor.compress_prompt.return_value = {"compressed_prompt": "md output"}
-        mock_get.return_value = mock_compressor
-
+    def test_markdown_format(self, tmp_path):
         project = _make_project(tmp_path)
         result = optimize_context_structured(
             codebase_path=project,

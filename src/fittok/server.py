@@ -4,7 +4,6 @@ Tools:
   v0.1.0:
     - parse_codebase: Parse code into a knowledge graph
     - query_graph: Query the graph for relevant subgraph
-    - compress_context: Compress text using LLMLingua
     - optimize_context: Full pipeline in one call
   v0.2.0:
     - optimize_context_stream: Streaming pipeline with progress
@@ -32,8 +31,6 @@ from .cache import (
     set_cached_graph,
     get_cached_query,
     set_cached_query,
-    get_cached_compression,
-    set_cached_compression,
     clear_cache as _clear_cache,
     cache_stats as _cache_stats,
 )
@@ -44,7 +41,6 @@ from .graphify import (
     parse_codebase_stream,
     save_graph,
 )
-from .llmlingua_wrapper import compress_context as _compress
 from .pii_scrubber import (
     scrub_text as _scrub_text,
     scrub_file as _scrub_file,
@@ -243,29 +239,6 @@ def query_graph_tool(
 
 
 @mcp.tool()
-def compress_context_tool(
-    context: str,
-    question: str,
-    target_tokens: int = 500,
-    rate: float | None = None,
-) -> dict:
-    """Compress text context using LLMLingua with a local model."""
-    logger.info("compress_context: %d chars -> %d tokens target", len(context), target_tokens)
-
-    # Check cache
-    cached = get_cached_compression(context, question, target_tokens, rate=rate)
-    if cached is not None:
-        return {**cached, "cached": True}
-
-    try:
-        result = _compress(context=context, question=question, target_tokens=target_tokens, rate=rate)
-        set_cached_compression(context, question, target_tokens, result, rate=rate)
-        return result
-    except Exception as e:
-        return {"error": f"Compression failed: {e}"}
-
-
-@mcp.tool()
 def optimize_context_tool(
     codebase_path: str,
     query: str,
@@ -299,7 +272,7 @@ def optimize_context_tool(
 
     # Stage 2: Select readable relevant code within the budget.
     # Selection IS the compression — we return real source (trimmed to budget),
-    # not LLMLingua-compressed text, so the model can answer from it directly
+    # not lossy-compressed text, so the model can answer from it directly
     # instead of re-reading files (which previously negated the token savings).
     try:
         readable, ctx_stats, files = _select_readable_context(graph, query, token_budget, codebase_key=str(resolved))
@@ -368,7 +341,7 @@ def _select_readable_context(graph, query: str, token_budget: int, codebase_key:
     """Select the most relevant *real* source within the token budget.
 
     Returns (readable_markdown, stats, files). Unlike the old pipeline this
-    returns actual code trimmed to the budget — not lossy LLMLingua output — so
+    returns actual code trimmed to the budget — not lossy-compressed output — so
     it stays usable and the model doesn't fall back to reading whole files.
     When codebase_key is given, nodes returned by recent calls are excluded so
     repeated/fanned-out queries don't re-send the same code.
@@ -535,7 +508,7 @@ def optimize_context_batch(
     queries: list[str],
     token_budget: int = 0,  # 0 = adaptive (auto-sized from relevance)
 ) -> dict:
-    """One parse, many queries. Builds graph once, runs slurp+compress per query."""
+    """One parse, many queries. Builds graph once, runs slurp+select per query."""
     logger.info("optimize_context_batch: %s (%d queries)", codebase_path, len(queries))
 
     resolved = Path(codebase_path).resolve()
@@ -904,7 +877,7 @@ def add_pii_pattern_tool(name: str, regex: str) -> dict:
 
 @mcp.tool()
 def clear_cache_tool(scope: str = "all") -> dict:
-    """Clear the cache. Scope: 'all' | 'graph' | 'query' | 'compression'."""
+    """Clear the cache. Scope: 'all' | 'graph' | 'query'."""
     return _clear_cache(scope)
 
 

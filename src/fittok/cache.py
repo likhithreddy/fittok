@@ -26,8 +26,7 @@ MAX_CACHE_SIZE = int(os.environ.get("FITTOK_CACHE_MAX_MB", "500")) * 1024 * 1024
 
 # Stats tracking
 _stats: dict[str, int] = {"graph_hits": 0, "graph_misses": 0,
-                          "query_hits": 0, "query_misses": 0,
-                          "compression_hits": 0, "compression_misses": 0}
+                          "query_hits": 0, "query_misses": 0}
 
 _cache = None
 
@@ -164,32 +163,6 @@ def set_cached_query(graph_path: str, query: str, token_budget: int, result: dic
     cache.set(key, result, expire=3600)  # 1h TTL
 
 
-# ── Compression cache ────────────────────────────────────────────────────────
-
-def get_cached_compression(context: str, question: str, target_tokens: int, rate: float | None = None) -> Optional[dict]:
-    """Look up a cached compression result."""
-    cache = _get_cache()
-    if cache is None:
-        return None
-    key = f"compress:{_hash_str(context)}:{_hash_str(question)}:{target_tokens}:{rate}"
-    result = cache.get(key)
-    if result is not None:
-        _stats["compression_hits"] += 1
-        logger.debug("Compression cache HIT")
-        return result  # type: ignore[return-value]
-    _stats["compression_misses"] += 1
-    return None
-
-
-def set_cached_compression(context: str, question: str, target_tokens: int, result: dict, rate: float | None = None) -> None:
-    """Store a compression result in cache."""
-    cache = _get_cache()
-    if cache is None:
-        return
-    key = f"compress:{_hash_str(context)}:{_hash_str(question)}:{target_tokens}:{rate}"
-    cache.set(key, result, expire=3600)
-
-
 # ── Embedding cache (persistent, content-keyed) ──────────────────────────────
 # Content-keyed means this is incremental by nature: an unchanged function keeps
 # its embedding across restarts and edits; only new/changed code is re-embedded.
@@ -213,7 +186,7 @@ def set_cached_embedding(content_hash: str, vector) -> None:
 # ── Cache management ─────────────────────────────────────────────────────────
 
 def clear_cache(scope: str = "all") -> dict:
-    """Clear cache by scope: all, graph, query, compression."""
+    """Clear cache by scope: all, graph, query."""
     cache = _get_cache()
     if cache is None:
         return {"error": "Cache not available (diskcache not installed)"}
@@ -227,9 +200,6 @@ def clear_cache(scope: str = "all") -> dict:
             cache.delete(key)
             removed += 1
         elif scope == "query" and str(key).startswith("query:"):
-            cache.delete(key)
-            removed += 1
-        elif scope == "compression" and str(key).startswith("compress:"):
             cache.delete(key)
             removed += 1
 

@@ -87,22 +87,6 @@ class QueryGraphOutput(BaseModel):
     tokens_used: int
 
 
-class CompressContextInput(BaseModel):
-    context: str = Field(description="Text to compress")
-    question: str = Field(description="Guiding question for compression")
-    target_tokens: int = Field(description="Target output token count")
-    rate: Optional[float] = Field(
-        default=None, description="Compression ratio override"
-    )
-
-
-class CompressContextOutput(BaseModel):
-    compressed: str
-    original_tokens: int
-    compressed_tokens: int
-    compression_ratio: float
-
-
 class OptimizeContextInput(BaseModel):
     codebase_path: str = Field(description="Root directory")
     query: str = Field(description="User question")
@@ -113,4 +97,3 @@ class OptimizeContextOutput(BaseModel):
     optimized_context: str
     graph_stats: dict = Field(default_factory=dict)
     slurp_stats: dict = Field(default_factory=dict)
-    compression_stats: dict = Field(default_factory=dict)
