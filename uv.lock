@@ -715,7 +715,7 @@ wheels = [
 
 [[package]]
 name = "fittok"
-version = "0.11.0"
+version = "0.11.1"
 source = { editable = "." }
 dependencies = [
     { name = "diskcache" },
@@ -760,7 +760,7 @@ ui = [
 requires-dist = [
     { name = "diskcache", specifier = ">=5.0" },
     { name = "gradio", marker = "extra == 'ui'", specifier = ">=4.0" },
-    { name = "mcp", extras = ["cli"], specifier = ">=1.0.0" },
+    { name = "mcp", extras = ["cli"], specifier = ">=1.0.0,<2.0.0" },
     { name = "networkx", specifier = ">=3.0" },
     { name = "numpy", specifier = ">=1.24" },
     { name = "pydantic", specifier = ">=2.0" },
